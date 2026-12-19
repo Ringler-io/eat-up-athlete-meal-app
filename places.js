@@ -249,11 +249,11 @@ window.EATUP_PLACES = [
   ["Juan in a Million", "Austin", "breakfast", 30.2540, -97.7180],
   ["Uchi", "Austin", "sushi", 30.2590, -97.7730],
   /* ---- Dallas ---- */
-  ["Pecan Lodge", "Dallas", "bbq", 30.7880, -96.7840],
-  ["Fuel City Tacos", "Dallas", "taco", 30.7680, -96.8070],
-  ["Maple & Motor", "Dallas", "burger", 30.8200, -96.8140],
-  ["Cane Rosso", "Dallas", "pizza", 30.7880, -96.7950],
-  ["Emporium Pies", "Dallas", "bakery", 30.7880, -96.7845],
+  ["Pecan Lodge", "Dallas", "bbq", 32.7840, -96.7830],
+  ["Fuel City Tacos", "Dallas", "taco", 32.7715, -96.8090],
+  ["Maple & Motor", "Dallas", "burger", 32.8135, -96.8230],
+  ["Cane Rosso", "Dallas", "pizza", 32.7830, -96.7880],
+  ["Emporium Pies", "Dallas", "bakery", 32.7842, -96.7825],
   ["Kuby's", "Dallas", "sandwich", 32.8500, -96.7950],
   ["Kalachandji's", "Dallas", "veggie", 32.8120, -96.7660],
   /* ---- Houston ---- */
