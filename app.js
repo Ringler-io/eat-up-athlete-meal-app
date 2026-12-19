@@ -8,7 +8,8 @@
   var TWO_HOURS = 2 * 60 * 60 * 1000;
   var THIRTY_MIN = 30 * 60 * 1000;
   var TZ = 'America/Denver';
-  var MAX_DRIVE_MIN = 25; // saved go-to places at or under this count as "within about 20 miles"
+  var NEAR_MILES = 20; // "within about 20 miles" of wherever he is right now
+  var SHOW_COUNT = 5;  // how many places to show at once
 
   function load(key, fallback) {
     try {
@@ -170,7 +171,7 @@
     ul.innerHTML = '';
     profile.places.forEach(function (p, i) {
       var li = el('li', 'placechip');
-      var text = p.name + (p.food ? ' · ' + p.food : '') + ' · ' + p.minutes + ' min';
+      var text = p.name + (p.food ? ' · ' + p.food : '');
       li.appendChild(el('span', null, text));
       var x = el('button', null, '×');
       x.type = 'button';
@@ -189,55 +190,56 @@
     e.preventDefault();
     var nameIn = $('#placeName');
     var foodIn = $('#placeFood');
-    var minIn = $('#placeMin');
     var name = nameIn.value.trim();
     var food = foodIn.value.trim();
-    var minutes = parseInt(minIn.value, 10);
     if (!name) { nameIn.focus(); return; }
-    if (!(minutes >= 1 && minutes <= 120)) { minIn.focus(); return; }
-    profile.places.push({ name: name, food: food, minutes: minutes });
-    save(LS.profile, profile);
+    var exists = profile.places.some(function (p) {
+      return p && p.name && p.name.toLowerCase() === name.toLowerCase();
+    });
+    if (!exists) {
+      profile.places.push({ name: name, food: food });
+      save(LS.profile, profile);
+    }
     nameIn.value = '';
     foodIn.value = '';
-    minIn.value = '';
     rerender();
   });
 
   /* ---------- eat now ---------- */
 
-  var eatOut = $('#eatOut');
-  var eatBtn = $('#eatBtn');
-
-  // Common kinds of food places, so a like ("tacos", "coffee") becomes a place to look for.
-  var PLACE_TYPES = [
-    { emoji: '🌮', name: 'Taco spot', keys: ['taco', 'tacos', 'mexican'] },
-    { emoji: '🌯', name: 'Burrito place', keys: ['burrito', 'burritos', 'burrito bowl', 'quesadilla', 'quesadillas'] },
-    { emoji: '🍔', name: 'Burger joint', keys: ['burger', 'burgers', 'cheeseburger', 'cheeseburgers', 'hamburger', 'hamburgers'] },
-    { emoji: '🍕', name: 'Pizza place', keys: ['pizza', 'pizzas'] },
-    { emoji: '🥪', name: 'Sandwich shop', keys: ['sandwich', 'sandwiches', 'sub', 'subs', 'hoagie', 'hoagies', 'deli', 'wrap', 'wraps'] },
-    { emoji: '☕', name: 'Coffee shop', keys: ['coffee', 'latte', 'espresso', 'cappuccino', 'cafe', 'café', 'mocha'] },
-    { emoji: '🍗', name: 'Chicken spot', keys: ['chicken', 'wings', 'tenders', 'nuggets'] },
-    { emoji: '🥤', name: 'Smoothie bar', keys: ['smoothie', 'smoothies', 'shake', 'shakes', 'protein shake'] },
-    { emoji: '🍣', name: 'Sushi or poke place', keys: ['sushi', 'poke', 'poké', 'sashimi'] },
-    { emoji: '🍜', name: 'Noodle place', keys: ['noodle', 'noodles', 'ramen', 'pho', 'udon'] },
-    { emoji: '🥢', name: 'Thai place', keys: ['thai'] },
-    { emoji: '🍛', name: 'Indian place', keys: ['indian', 'curry'] },
-    { emoji: '🥡', name: 'Chinese takeout', keys: ['chinese', 'dumplings'] },
-    { emoji: '🍝', name: 'Pasta place', keys: ['pasta', 'spaghetti', 'lasagna'] },
-    { emoji: '🥗', name: 'Salad place', keys: ['salad', 'salads'] },
-    { emoji: '🍖', name: 'BBQ joint', keys: ['bbq', 'barbecue', 'ribs', 'brisket', 'pulled pork'] },
-    { emoji: '🍳', name: 'Breakfast diner', keys: ['breakfast', 'pancakes', 'waffles', 'eggs', 'omelet', 'omelette', 'brunch'] },
-    { emoji: '🥯', name: 'Bagel shop', keys: ['bagel', 'bagels'] },
-    { emoji: '🥐', name: 'Bakery', keys: ['bakery', 'bread', 'pastry', 'croissant', 'donut', 'donuts', 'cookie', 'cookies', 'muffin', 'muffins', 'cake'] },
-    { emoji: '🥙', name: 'Mediterranean spot', keys: ['gyro', 'gyros', 'falafel', 'kebab', 'kebabs', 'shawarma', 'hummus', 'mediterranean', 'greek'] },
-    { emoji: '🍱', name: 'Rice bowl place', keys: ['rice', 'bowl', 'bowls', 'teriyaki'] },
-    { emoji: '🥩', name: 'Steakhouse', keys: ['steak', 'steaks', 'steakhouse'] },
-    { emoji: '🌭', name: 'Hot dog stand', keys: ['hot dog', 'hot dogs', 'hotdog', 'hotdogs'] },
-    { emoji: '🍲', name: 'Soup place', keys: ['soup', 'soups', 'chili', 'stew'] },
-    { emoji: '🐟', name: 'Seafood spot', keys: ['fish', 'seafood', 'shrimp', 'salmon'] },
-    { emoji: '🧃', name: 'Juice bar', keys: ['juice', 'juices'] },
-    { emoji: '🥦', name: 'Veggie-friendly spot', keys: ['vegetarian', 'vegan', 'veggie', 'veggies', 'vegetables'] }
-  ];
+  // Food kinds used in the places list. A like ("tacos", "coffee") matches a kind by its keys,
+  // and a restriction ("seafood", "mexican") knocks out any place of a matching kind.
+  var CUISINES = {
+    taco: { label: 'Tacos', emoji: '🌮', keys: ['taco', 'tacos', 'mexican', 'mexico', 'taqueria', 'cantina'] },
+    burrito: { label: 'Burritos & wraps', emoji: '🌯', keys: ['burrito', 'burritos', 'burrito bowl', 'quesadilla', 'quesadillas', 'wrap', 'wraps'] },
+    burger: { label: 'Burgers', emoji: '🍔', keys: ['burger', 'burgers', 'cheeseburger', 'cheeseburgers', 'hamburger', 'hamburgers'] },
+    pizza: { label: 'Pizza', emoji: '🍕', keys: ['pizza', 'pizzas', 'pizzeria'] },
+    sandwich: { label: 'Sandwiches & delis', emoji: '🥪', keys: ['sandwich', 'sandwiches', 'sub', 'subs', 'hoagie', 'hoagies', 'deli', 'po-boy'] },
+    coffee: { label: 'Coffee & tea', emoji: '☕', keys: ['coffee', 'latte', 'espresso', 'cappuccino', 'cafe', 'café', 'mocha', 'teahouse'] },
+    chicken: { label: 'Chicken & wings', emoji: '🍗', keys: ['chicken', 'wings', 'tenders', 'nuggets', 'hot chicken'] },
+    smoothie: { label: 'Smoothies & shakes', emoji: '🥤', keys: ['smoothie', 'smoothies', 'shake', 'shakes', 'protein shake'] },
+    sushi: { label: 'Sushi & poke', emoji: '🍣', keys: ['sushi', 'poke', 'poké', 'sashimi'] },
+    noodle: { label: 'Noodles & ramen', emoji: '🍜', keys: ['noodle', 'noodles', 'ramen', 'pho', 'udon', 'dumplings'] },
+    thai: { label: 'Thai', emoji: '🥢', keys: ['thai'] },
+    indian: { label: 'Indian & Nepali', emoji: '🍛', keys: ['indian', 'curry', 'nepali', 'tikka'] },
+    chinese: { label: 'Chinese', emoji: '🥡', keys: ['chinese', 'dim sum', 'dumpling', 'dumplings'] },
+    pasta: { label: 'Pasta & Italian', emoji: '🍝', keys: ['pasta', 'spaghetti', 'lasagna', 'italian'] },
+    salad: { label: 'Salads', emoji: '🥗', keys: ['salad', 'salads'] },
+    bbq: { label: 'BBQ', emoji: '🍖', keys: ['bbq', 'bbq', 'barbecue', 'bar-b-que', 'ribs', 'brisket', 'smokehouse'] },
+    breakfast: { label: 'Breakfast', emoji: '🍳', keys: ['breakfast', 'pancakes', 'waffles', 'omelet', 'omelette', 'brunch'] },
+    bagel: { label: 'Bagels', emoji: '🥯', keys: ['bagel', 'bagels'] },
+    bakery: { label: 'Bakery & donuts', emoji: '🥐', keys: ['bakery', 'bread', 'pastry', 'croissant', 'croissants', 'donut', 'donuts', 'doughnut', 'doughnuts', 'cookie', 'cookies', 'muffin', 'muffins', 'cake', 'cupcake', 'cupcakes', 'dessert', 'desserts', 'pie', 'pies', 'pastry'] },
+    mediterranean: { label: 'Mediterranean', emoji: '🥙', keys: ['gyro', 'gyros', 'falafel', 'kebab', 'kebabs', 'shawarma', 'hummus', 'mediterranean', 'greek', 'halal'] },
+    rice: { label: 'Rice bowls', emoji: '🍱', keys: ['rice', 'bowl', 'bowls', 'teriyaki'] },
+    steak: { label: 'Steak', emoji: '🥩', keys: ['steak', 'steaks', 'steakhouse'] },
+    hotdog: { label: 'Hot dogs & sausages', emoji: '🌭', keys: ['hot dog', 'hot dogs', 'hotdog', 'hotdogs', 'sausage', 'sausages', 'coney'] },
+    soup: { label: 'Soup & chowder', emoji: '🍲', keys: ['soup', 'soups', 'chili', 'chili', 'stew', 'chowder'] },
+    seafood: { label: 'Seafood', emoji: '🐟', keys: ['fish', 'seafood', 'shrimp', 'salmon', 'oyster', 'oysters', 'clams', 'crab'] },
+    juice: { label: 'Juice', emoji: '🧃', keys: ['juice', 'juices'] },
+    veggie: { label: 'Veggie & vegan', emoji: '🥦', keys: ['vegetarian', 'vegan', 'veggie', 'veggie', 'veggies', 'vegetables'] },
+    icecream: { label: 'Ice cream & custard', emoji: '🍨', keys: ['ice cream', 'icecream', 'custard', 'gelato', 'frozen yogurt', 'shave ice', 'sno-ball', 'sno cone', 'snowball', 'sno cones'] },
+    american: { label: 'American', emoji: '🍽️', keys: ['american', 'diner', 'grill'] }
+  };
 
   function wordMatch(text, word) {
     if (!text || !word) return false;
@@ -257,127 +259,197 @@
     return profile.restrictions.some(function (r) { return textMatches(text, r); });
   }
 
-  function typeForFood(food) {
-    if (!food) return null;
-    for (var i = 0; i < PLACE_TYPES.length; i++) {
-      var t = PLACE_TYPES[i];
-      if (t.keys.some(function (k) { return textMatches(food, k); })) return t;
-    }
-    return null;
+  // Does a like ("tacos", "coffee", "something spicy") point at this food kind?
+  function cuisineMatchesLike(cKey, like) {
+    var c = CUISINES[cKey];
+    if (!c) return false;
+    if (textMatches(like, c.label)) return true;
+    return c.keys.some(function (k) { return textMatches(like, k); });
   }
 
-  function emojiForFood(food) {
-    var t = typeForFood(food);
-    return t ? t.emoji : '🍽️';
+  function placeMatchesLike(place, like) {
+    if (cuisineMatchesLike(place[2], like)) return true;
+    return wordMatch(place[0], like); // e.g. a like that is part of the place's name
   }
 
-  // Places Gil saved himself: real names and the drive time he typed in.
-  function savedPlaces() {
-    var list = profile.places.filter(function (p) {
-      return p && p.name && p.minutes <= MAX_DRIVE_MIN &&
-        !conflicts(p.name) && !conflicts(p.food || '');
+  // A restriction ("seafood", "mexican", "coffee") removes places of a matching kind.
+  function placeConflicts(place) {
+    if (!profile.restrictions.length) return false;
+    if (conflicts(place[0])) return true;
+    var c = CUISINES[place[2]];
+    if (!c) return false;
+    if (conflicts(c.label)) return true;
+    return c.keys.some(function (k) { return conflicts(k); });
+  }
+
+  // A place Gil saved as a go-to, by name.
+  function savedNameMatch(placeName) {
+    var n = placeName.toLowerCase();
+    return profile.places.some(function (p) {
+      var s = (p && p.name ? String(p.name) : '').trim().toLowerCase();
+      if (s.length < 3) return false;
+      return n.indexOf(s) !== -1 || s.indexOf(n) !== -1;
     });
-    if (profile.likes.length) {
-      list = list.filter(function (p) {
-        if (!p.food) return true;
-        return profile.likes.some(function (l) { return textMatches(p.food, l); });
-      });
-    }
-    return list
-      .slice()
-      .sort(function (a, b) { return a.minutes - b.minutes; })
-      .slice(0, 5)
-      .map(function (p) {
-        return { emoji: emojiForFood(p.food), name: p.name, food: p.food || '', minutes: p.minutes };
-      });
   }
 
-  // Kinds of places to look for, built from his likes (or a sensible default set).
-  function suggestedPlaces() {
+  /* ---------- distance ---------- */
+
+  function haversineMiles(lat1, lon1, lat2, lon2) {
+    var R = 3958.8;
+    var toRad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * toRad;
+    var dLon = (lon2 - lon1) * toRad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+
+  // Rough drive time from straight-line miles: a little longer on roads, slower for short hops.
+  function driveMinutes(miles) {
+    var road = miles * 1.3;
+    var mph = road <= 2 ? 20 : (road <= 6 ? 28 : (road <= 15 ? 38 : 48));
+    return Math.max(2, Math.round((road / mph) * 60));
+  }
+
+  function fmtMiles(m) {
+    if (m < 0.15) return 'right here';
+    if (m < 10) return m.toFixed(1) + ' mi away';
+    return Math.round(m) + ' mi away';
+  }
+
+  // Every listed place within about 20 miles, without the foods he's avoiding.
+  // Go-tos first, then places matching a like, then nearest first.
+  function nearbyPlaces(lat, lng) {
+    var all = window.EATUP_PLACES || [];
     var out = [];
-    var seen = {};
-    function add(entry) {
-      var key = entry.name.toLowerCase();
-      if (seen[key]) return;
-      var blocked = conflicts(entry.name) || conflicts(entry.like || '') ||
-        (entry.keys || []).some(function (k) { return conflicts(k); });
-      if (blocked) return;
-      seen[key] = true;
-      out.push({ emoji: entry.emoji, name: entry.name, food: '', minutes: null });
-    }
-    var likes = profile.likes.slice(0, 5);
-    if (likes.length) {
-      likes.forEach(function (like) {
-        var t = typeForFood(like);
-        if (t) add({ emoji: t.emoji, name: t.name, like: like, keys: t.keys });
-        else add({ emoji: '🍽️', name: 'Place with ' + like.toLowerCase(), like: like });
-      });
-    } else {
-      ['Burger joint', 'Taco spot', 'Sandwich shop', 'Pizza place'].forEach(function (name) {
-        var t = null;
-        for (var i = 0; i < PLACE_TYPES.length; i++) {
-          if (PLACE_TYPES[i].name === name) { t = PLACE_TYPES[i]; break; }
-        }
-        add(t ? { emoji: t.emoji, name: t.name, keys: t.keys } : { emoji: '🍽️', name: name });
+    for (var i = 0; i < all.length; i++) {
+      var p = all[i];
+      var miles = haversineMiles(lat, lng, p[3], p[4]);
+      if (miles > NEAR_MILES) continue;
+      if (placeConflicts(p)) continue;
+      var liked = false;
+      for (var j = 0; j < profile.likes.length; j++) {
+        if (placeMatchesLike(p, profile.likes[j])) { liked = true; break; }
+      }
+      out.push({
+        name: p[0], city: p[1], cuisine: p[2], miles: miles,
+        liked: liked, goTo: savedNameMatch(p[0])
       });
     }
+    out.sort(function (a, b) {
+      var ra = (a.goTo ? 2 : 0) + (a.liked ? 1 : 0);
+      var rb = (b.goTo ? 2 : 0) + (b.liked ? 1 : 0);
+      if (rb !== ra) return rb - ra;
+      return a.miles - b.miles;
+    });
     return out;
   }
 
-  function renderEatOut(status) {
+  // If nothing is within 20 miles, the closest few in the list (for a helpful "nearest is…").
+  function nearestPlaces(lat, lng) {
+    var all = window.EATUP_PLACES || [];
+    var out = [];
+    for (var i = 0; i < all.length; i++) {
+      var p = all[i];
+      if (placeConflicts(p)) continue;
+      out.push({ name: p[0], city: p[1], cuisine: p[2], miles: haversineMiles(lat, lng, p[3], p[4]) });
+    }
+    out.sort(function (a, b) { return a.miles - b.miles; });
+    return out.slice(0, 3);
+  }
+
+  /* ---------- eat now: render ---------- */
+
+  var eatOut = $('#eatOut');
+  var eatBtn = $('#eatBtn');
+  var eatState = null; // { status, places, nearest, offset }
+
+  function placeLi(p) {
+    var c = CUISINES[p.cuisine] || { emoji: '🍽️', label: 'Food' };
+    var li = el('li');
+    li.appendChild(el('span', 'pe', c.emoji));
+    var main = el('span', 'pmain');
+    main.appendChild(el('span', 'pn', p.name));
+    main.appendChild(el('span', 'pf', c.label + ' · ' + p.city + ' · ' + fmtMiles(p.miles)));
+    if (p.goTo || p.liked) {
+      main.appendChild(el('span', 'pbadge', p.goTo ? '⭐ your go-to' : '💛 matches what you like'));
+    }
+    li.appendChild(main);
+    li.appendChild(el('span', 'pt', '~' + driveMinutes(p.miles) + ' min drive'));
+    return li;
+  }
+
+  function renderEatOut() {
     eatOut.innerHTML = '';
     eatOut.hidden = false;
+    if (!eatState) return;
 
-    var places = savedPlaces();
-    var generic = false;
-    if (!places.length) {
-      places = suggestedPlaces();
-      generic = true;
+    if (eatState.status === 'denied') {
+      eatOut.appendChild(el('p', 'found', '📍 Location is turned off for this page.'));
+      eatOut.appendChild(el('p', 'hint', 'To see food places near you, please allow location: tap the 🔒 or ⓘ icon next to the web address, set Location to Allow, then tap “What should I eat now?” again.'));
+      return;
+    }
+    if (eatState.status === 'unsupported') {
+      eatOut.appendChild(el('p', 'found', '📍 This browser can’t share your location.'));
+      eatOut.appendChild(el('p', 'hint', 'Open Eat Up in Safari or Chrome on your phone so it can see where you are.'));
+      return;
+    }
+    if (eatState.status === 'error') {
+      eatOut.appendChild(el('p', 'found', '📍 Couldn’t get your location just now.'));
+      eatOut.appendChild(el('p', 'hint', 'Check that Location (GPS) is turned on for your phone, then tap the button again.'));
+      return;
     }
 
-    var locNote = status === 'ok'
-      ? '📍 Got you. '
-      : (status === 'denied'
-        ? '📍 Location is off — turn it on and tap again. '
-        : '📍 Couldn’t get your location. ');
-
-    var head;
-    if (generic) {
-      head = locNote + (status === 'ok'
-        ? 'Here’s what to look for within about 20 miles:'
-        : 'Here’s what to look for based on your likes:');
+    var all = eatState.places;
+    if (!all.length) {
+      eatOut.appendChild(el('p', 'found', '📍 No places from the app’s list are within 20 miles of you right now.'));
+      var near = eatState.nearest || [];
+      if (near.length) {
+        eatOut.appendChild(el('p', 'hint', 'Closest ones in the list:'));
+        var nul = el('ul', 'places');
+        near.forEach(function (p) {
+          var c = CUISINES[p.cuisine] || { emoji: '🍽️', label: 'Food' };
+          var li = el('li');
+          li.appendChild(el('span', 'pe', c.emoji));
+          var main = el('span', 'pmain');
+          main.appendChild(el('span', 'pn', p.name));
+          main.appendChild(el('span', 'pf', c.label + ' · ' + p.city));
+          li.appendChild(main);
+          li.appendChild(el('span', 'pt', fmtMiles(p.miles)));
+          nul.appendChild(li);
+        });
+        eatOut.appendChild(nul);
+      }
+      eatOut.appendChild(el('p', 'hint', 'The list covers Colorado and big-city travel spots, so it can’t search every town yet.'));
     } else {
-      head = locNote + (status === 'ok'
-        ? 'Your go-to places within about 20 miles:'
-        : 'Your go-to places:');
-    }
-    eatOut.appendChild(el('p', 'found', head));
+      var start = eatState.offset % all.length;
+      var count = Math.min(SHOW_COUNT, all.length);
+      var shown = [];
+      for (var i = 0; i < count; i++) shown.push(all[(start + i) % all.length]);
 
-    if (!places.length) {
-      eatOut.appendChild(el('p', 'hint',
-        'Nothing matches your likes and restrictions right now. Add a food you like under My foods.'));
-    } else {
+      var headText = all.length === 1
+        ? '📍 Near you right now — 1 place within about 20 miles:'
+        : (all.length <= SHOW_COUNT
+          ? '📍 Near you right now — ' + all.length + ' places within about 20 miles:'
+          : '📍 Near you right now — a few places within about 20 miles:');
+      eatOut.appendChild(el('p', 'found', headText));
+
       var ul = el('ul', 'places');
-      places.forEach(function (p) {
-        var li = el('li');
-        li.appendChild(el('span', 'pe', p.emoji));
-        var main = el('span', 'pmain');
-        main.appendChild(el('span', 'pn', p.name));
-        if (p.food) main.appendChild(el('span', 'pf', p.food));
-        li.appendChild(main);
-        if (generic) {
-          li.appendChild(el('span', 'pt ph', '[drive time]'));
-        } else {
-          li.appendChild(el('span', 'pt', p.minutes + ' min drive'));
-        }
-        ul.appendChild(li);
-      });
+      shown.forEach(function (p) { ul.appendChild(placeLi(p)); });
       eatOut.appendChild(ul);
-    }
 
-    if (generic && places.length) {
+      if (all.length > SHOW_COUNT) {
+        var more = el('button', 'btn ghost small', '🔄 Show other places nearby');
+        more.type = 'button';
+        more.addEventListener('click', function () {
+          eatState.offset = (eatState.offset + SHOW_COUNT) % all.length;
+          renderEatOut();
+        });
+        eatOut.appendChild(more);
+      }
+
       eatOut.appendChild(el('p', 'hint',
-        'A web page can’t see which restaurants are really near you or how long the drive is, so drive times stay as [drive time]. Add your own go-to places under My foods to get real names and times.'));
+        'Distances are straight-line from where you are; drive times are rough estimates. Places close and hours change, so check before you drive.'));
     }
 
     if (profile.restrictions.length) {
@@ -386,22 +458,40 @@
     }
   }
 
+  function resetEatBtn() {
+    eatBtn.disabled = false;
+    eatBtn.textContent = '📍 What should I eat now?';
+  }
+
   eatBtn.addEventListener('click', function () {
-    if (!navigator.geolocation) { renderEatOut('error'); return; }
+    if (!navigator.geolocation ||
+        (window.isSecureContext === false)) {
+      eatState = { status: 'unsupported' };
+      renderEatOut();
+      return;
+    }
     eatBtn.disabled = true;
-    eatBtn.textContent = '📍 Finding you…';
+    eatBtn.textContent = '📍 Finding where you are…';
     navigator.geolocation.getCurrentPosition(
-      function () {
-        eatBtn.disabled = false;
-        eatBtn.textContent = '📍 What should I eat now?';
-        renderEatOut('ok');
+      function (pos) {
+        resetEatBtn();
+        var lat = pos.coords.latitude;
+        var lng = pos.coords.longitude;
+        eatState = {
+          status: 'ok',
+          places: nearbyPlaces(lat, lng),
+          nearest: [],
+          offset: 0
+        };
+        if (!eatState.places.length) eatState.nearest = nearestPlaces(lat, lng);
+        renderEatOut();
       },
       function (err) {
-        eatBtn.disabled = false;
-        eatBtn.textContent = '📍 What should I eat now?';
-        renderEatOut(err && err.code === 1 ? 'denied' : 'error');
+        resetEatBtn();
+        eatState = { status: (err && err.code === 1) ? 'denied' : 'error' };
+        renderEatOut();
       },
-      { timeout: 10000, maximumAge: 60000, enableHighAccuracy: false }
+      { timeout: 12000, maximumAge: 30000, enableHighAccuracy: true }
     );
   });
 

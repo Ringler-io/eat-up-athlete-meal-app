@@ -48,7 +48,7 @@
   <section class="card" id="eatCard">
     <h2>Out and about?</h2>
     <button type="button" class="btn primary big" id="eatBtn">📍 What should I eat now?</button>
-    <p class="sub">Taps your location, then lists a few food places near you that fit your likes and restrictions — right here on this page.</p>
+    <p class="sub">Taps your location, then shows a few real food places within about 20 miles of wherever you are — right here on this page. Different spot, different list.</p>
     <div id="eatOut" class="results" hidden aria-live="polite"></div>
   </section>
 
@@ -67,11 +67,10 @@
     <ul id="restrictList" class="chips restricts" aria-label="Foods you avoid"></ul>
 
     <h3 class="subhead">My go-to places <span class="opt">optional</span></h3>
-    <p class="sub tight">Know a few places you like? Add them once — the eat-now button will list the ones within about 25 minutes&rsquo; drive, with the time you type in.</p>
+    <p class="sub tight">Know a place you already like? Add its name once — if it&rsquo;s on the nearby list, it jumps to the top with a ⭐.</p>
     <form id="placeForm" class="addrow place" autocomplete="off">
       <input id="placeName" class="pname" type="text" placeholder="Place name" aria-label="Place name">
-      <input id="placeFood" type="text" placeholder="Food, e.g. tacos" aria-label="What food the place serves">
-      <input id="placeMin" type="number" inputmode="numeric" min="1" max="120" placeholder="Min drive" aria-label="Drive time in minutes">
+      <input id="placeFood" type="text" placeholder="Food it serves, e.g. tacos (optional)" aria-label="What food the place serves">
       <button type="submit" class="btn add">Add place</button>
     </form>
     <ul id="placeList" class="chips placechips" aria-label="Your go-to places"></ul>
@@ -89,6 +88,7 @@
 
 <noscript><div class="noscript">Eat Up needs JavaScript to run the timer and save your lists. Please enable it in your browser settings.</div></noscript>
 
+<script src="places.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
