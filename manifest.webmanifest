@@ -1,0 +1,18 @@
+{
+  "name": "Eat Up",
+  "short_name": "Eat Up",
+  "description": "Athlete meal app: eat every two hours, find food nearby, or make it at home.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#fff6ec",
+  "theme_color": "#e8590c",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
