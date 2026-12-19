@@ -187,20 +187,72 @@ body {
   line-height: 1;
   cursor: pointer;
 }
-/* Eat-out results */
+/* Go-to places (profile) */
+.subhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  margin: 18px 0 4px;
+  padding-top: 16px;
+  border-top: 2px solid #f6e9dc;
+}
+.subhead .opt {
+  font-size: .72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--sub);
+  background: #f4ede4;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.sub.tight { margin: 0 0 10px; }
+.addrow.place { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.addrow.place .pname { grid-column: 1 / -1; }
+.addrow.place .btn.add { grid-column: 1 / -1; width: 100%; }
+.chips.placechips li { max-width: 100%; background: #f4ede4; }
+.chips.placechips li span { min-width: 0; overflow-wrap: anywhere; }
+.chips.placechips button { flex: 0 0 auto; }
+
+/* Eat-now results */
 .results { margin-top: 14px; }
 .results .found { font-weight: 700; color: var(--sub); margin-bottom: 10px; }
-.results .btn { margin-bottom: 10px; }
-.results .osm {
-  display: inline-block;
-  background: none;
-  border: none;
-  color: var(--primary);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  padding: 8px 0;
+.results .hint { color: var(--sub); font-size: .9rem; font-weight: 600; margin: 0 0 12px; }
+.results .places {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 12px;
 }
+.results .places li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  background: #fff8f1;
+  border: 2px solid #f6e2cf;
+  border-radius: 16px;
+  padding: 10px 12px;
+  min-height: 58px;
+}
+.results .places .pe { font-size: 1.7rem; line-height: 1; flex: 0 0 auto; }
+.results .places .pmain { flex: 1 1 120px; min-width: 0; }
+.results .places .pn { display: block; font-weight: 800; font-size: 1.1rem; line-height: 1.25; }
+.results .places .pf { display: block; color: var(--sub); font-weight: 600; font-size: .9rem; }
+.results .places .pt {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: .9rem;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 7px 11px;
+  border-radius: 999px;
+}
+.results .places .pt.ph { color: var(--sub); background: #f4ede4; }
 .avoid {
   background: var(--danger-soft);
   border-radius: 12px;

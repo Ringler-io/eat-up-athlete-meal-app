@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eat Up — Athlete Meal App</title>
-<meta name="description" content="Eat Up keeps an athlete fed every two hours: a countdown timer and quick nearby-food links that fit what you like and what you avoid.">
+<meta name="description" content="Eat Up keeps an athlete fed every two hours: a countdown timer and a quick list of nearby food places that fit what you like and what you avoid.">
 <meta property="og:title" content="Eat Up — Athlete Meal App">
 <meta property="og:description" content="Eat every two hours, no thinking required.">
 <meta property="og:image" content="images/icon.png">
@@ -48,8 +48,8 @@
   <section class="card" id="eatCard">
     <h2>Out and about?</h2>
     <button type="button" class="btn primary big" id="eatBtn">📍 What should I eat now?</button>
-    <p class="sub">Taps your location, then gives quick links to food near you that fits your likes and restrictions.</p>
-    <div id="eatOut" class="results" hidden></div>
+    <p class="sub">Taps your location, then lists a few food places near you that fit your likes and restrictions — right here on this page.</p>
+    <div id="eatOut" class="results" hidden aria-live="polite"></div>
   </section>
 
   <!-- 3. Profile -->
@@ -65,6 +65,16 @@
       <button type="submit" class="btn add">Add</button>
     </form>
     <ul id="restrictList" class="chips restricts" aria-label="Foods you avoid"></ul>
+
+    <h3 class="subhead">My go-to places <span class="opt">optional</span></h3>
+    <p class="sub tight">Know a few places you like? Add them once — the eat-now button will list the ones within about 25 minutes&rsquo; drive, with the time you type in.</p>
+    <form id="placeForm" class="addrow place" autocomplete="off">
+      <input id="placeName" class="pname" type="text" placeholder="Place name" aria-label="Place name">
+      <input id="placeFood" type="text" placeholder="Food, e.g. tacos" aria-label="What food the place serves">
+      <input id="placeMin" type="number" inputmode="numeric" min="1" max="120" placeholder="Min drive" aria-label="Drive time in minutes">
+      <button type="submit" class="btn add">Add place</button>
+    </form>
+    <ul id="placeList" class="chips placechips" aria-label="Your go-to places"></ul>
     <p class="sub">Saved on this phone only — it never leaves your device.</p>
   </section>
 
