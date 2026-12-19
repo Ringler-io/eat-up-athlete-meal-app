@@ -4,7 +4,7 @@
 
   var $ = function (sel, el) { return (el || document).querySelector(sel); };
 
-  var LS = { profile: 'eatup_profile', home: 'eatup_home', lastAte: 'eatup_lastAte' };
+  var LS = { profile: 'eatup_profile', lastAte: 'eatup_lastAte' };
   var TWO_HOURS = 2 * 60 * 60 * 1000;
   var THIRTY_MIN = 30 * 60 * 1000;
   var TZ = 'America/Denver';
@@ -22,8 +22,6 @@
   var profile = load(LS.profile, { likes: [], restrictions: [] });
   if (!Array.isArray(profile.likes)) profile.likes = [];
   if (!Array.isArray(profile.restrictions)) profile.restrictions = [];
-  var homeItems = load(LS.home, []);
-  if (!Array.isArray(homeItems)) homeItems = [];
   var lastAte = load(LS.lastAte, null); // number (ms epoch) or null
   if (typeof lastAte !== 'number' || isNaN(lastAte)) lastAte = null;
 
@@ -128,9 +126,9 @@
   tick();
   setInterval(tick, 1000);
 
-  /* ---------- chip lists (profile + home) ---------- */
+  /* ---------- chip lists (profile) ---------- */
 
-  function renderChips(ul, list, cls) {
+  function renderChips(ul, list) {
     ul.innerHTML = '';
     list.forEach(function (item, i) {
       var li = el('li', null, item);
@@ -139,7 +137,7 @@
       x.setAttribute('aria-label', 'Remove ' + item);
       x.addEventListener('click', function () {
         list.splice(i, 1);
-        save(LS.profile, profile); save(LS.home, homeItems);
+        save(LS.profile, profile);
         rerender();
       });
       li.appendChild(x);
@@ -147,13 +145,12 @@
     });
   }
 
-  function wireAddForm(formId, inputId, list, afterAdd) {
+  function wireAddForm(formId, inputId, list) {
     $(formId).addEventListener('submit', function (e) {
       e.preventDefault();
       var input = $(inputId);
       if (addUnique(list, input.value)) {
-        save(LS.profile, profile); save(LS.home, homeItems);
-        if (afterAdd) afterAdd();
+        save(LS.profile, profile);
         rerender();
       }
       input.value = '';
@@ -163,59 +160,6 @@
 
   wireAddForm('#likeForm', '#likeInput', profile.likes);
   wireAddForm('#restrictForm', '#restrictInput', profile.restrictions);
-  wireAddForm('#homeForm', '#homeInput', homeItems);
-
-  /* ---------- home meal ideas ---------- */
-
-  var HOME_MIN = 3; // "enough at home" threshold
-
-  function shuffled(arr) {
-    var a = arr.slice();
-    for (var i = a.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = a[i]; a[i] = a[j]; a[j] = t;
-    }
-    return a;
-  }
-
-  function mealIdeas() {
-    var pick = shuffled(homeItems);
-    var ideas = [];
-    if (pick.length >= 3) {
-      ideas.push('One-pan throwdown: cook ' + pick[0] + ', ' + pick[1] + ', and ' + pick[2] + ' together in a hot skillet.');
-      ideas.push('Big bowl: pile ' + pick[1] + ' and ' + pick[2] + ' in a bowl with ' + pick[0] + ' on top.');
-      ideas.push('Quick plate: ' + pick[2] + ' as the star, ' + pick[0] + ' and ' + pick[1] + ' on the side.');
-    } else if (pick.length === 2) {
-      ideas.push('Simple plate: ' + pick[0] + ' and ' + pick[1] + ' together — season well and you\u2019re done.');
-    } else if (pick.length === 1) {
-      ideas.push('Heat up the ' + pick[0] + ' and add whatever else is around.');
-    }
-    return ideas;
-  }
-
-  function renderHomeSuggest() {
-    var box = $('#homeSuggest');
-    var emptyNote = $('#homeEmpty');
-    box.innerHTML = '';
-    if (homeItems.length === 0) {
-      box.hidden = true;
-      emptyNote.hidden = false;
-      return;
-    }
-    emptyNote.hidden = true;
-    if (homeItems.length >= HOME_MIN) {
-      box.hidden = false;
-      box.appendChild(el('h3', null, '🏠 Just go home and make it'));
-      box.appendChild(el('p', null, 'You\u2019ve got ' + homeItems.length + ' things on the list — that\u2019s a meal. Skip the trip:'));
-      var ul = el('ul', 'ideas');
-      mealIdeas().forEach(function (idea) {
-        ul.appendChild(el('li', null, idea));
-      });
-      box.appendChild(ul);
-    } else {
-      box.hidden = true;
-    }
-  }
 
   /* ---------- eat out ---------- */
 
@@ -251,15 +195,6 @@
       eatOut.appendChild(el('p', 'found', status === 'denied'
         ? 'No location — no problem. Search from wherever you are:'
         : 'Couldn\u2019t get your location, but you can still search:'));
-    }
-
-    if (homeItems.length >= HOME_MIN) {
-      var nudge = el('div', 'homenudge',
-        '🏠 Wait — you\u2019ve got ' + homeItems.length + ' things at home. ');
-      var scroll = el('a', null, 'Just go home and make it →');
-      scroll.href = '#homeCard';
-      nudge.appendChild(scroll);
-      eatOut.appendChild(nudge);
     }
 
     var searches = profile.likes.length ? profile.likes.slice(0, 5) : ['food'];
@@ -308,8 +243,6 @@
   function rerender() {
     renderChips($('#likeList'), profile.likes);
     renderChips($('#restrictList'), profile.restrictions);
-    renderChips($('#homeList'), homeItems);
-    renderHomeSuggest();
   }
 
   rerender();

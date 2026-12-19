@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eat Up — Athlete Meal App</title>
-<meta name="description" content="Eat Up keeps an athlete fed every two hours: a countdown timer, quick nearby-food links, and simple meal ideas from what's already at home.">
+<meta name="description" content="Eat Up keeps an athlete fed every two hours: a countdown timer and quick nearby-food links that fit what you like and what you avoid.">
 <meta property="og:title" content="Eat Up — Athlete Meal App">
 <meta property="og:description" content="Eat every two hours, no thinking required.">
 <meta property="og:image" content="images/icon.png">
@@ -48,23 +48,11 @@
   <section class="card" id="eatCard">
     <h2>Out and about?</h2>
     <button type="button" class="btn primary big" id="eatBtn">📍 What should I eat now?</button>
-    <p class="sub">Taps your location, then gives quick links to food near you that fits your likes.</p>
+    <p class="sub">Taps your location, then gives quick links to food near you that fits your likes and restrictions.</p>
     <div id="eatOut" class="results" hidden></div>
   </section>
 
-  <!-- 3. At home -->
-  <section class="card" id="homeCard">
-    <h2>What&rsquo;s at home</h2>
-    <form id="homeForm" class="addrow" autocomplete="off">
-      <input id="homeInput" type="text" inputmode="text" placeholder="Type a food you have, e.g. rice" aria-label="Add a food you have at home">
-      <button type="submit" class="btn add">Add</button>
-    </form>
-    <ul id="homeList" class="chips" aria-label="Foods you have at home"></ul>
-    <p class="sub empt" id="homeEmpty">Nothing on the list yet — type what&rsquo;s in the fridge and pantry.</p>
-    <div id="homeSuggest" class="greenbox" hidden></div>
-  </section>
-
-  <!-- 4. Profile -->
+  <!-- 3. Profile -->
   <section class="card" id="profileCard">
     <h2>My foods</h2>
     <form id="likeForm" class="addrow" autocomplete="off">
@@ -80,7 +68,7 @@
     <p class="sub">Saved on this phone only — it never leaves your device.</p>
   </section>
 
-  <!-- 5. Reminders note -->
+  <!-- 4. Reminders note -->
   <section class="card note">
     <h2>About reminders</h2>
     <p>A regular web page <strong>can&rsquo;t send background push reminders</strong> — it can only alert you while it&rsquo;s open. Keep Eat Up open (or add it to your Home Screen) and the banner at the top will warn you 30&nbsp;minutes before it&rsquo;s time to eat.</p>

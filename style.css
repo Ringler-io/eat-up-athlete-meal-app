@@ -187,28 +187,6 @@ body {
   line-height: 1;
   cursor: pointer;
 }
-.empt { margin-top: 4px; }
-
-/* Green "go home" box */
-.greenbox {
-  background: var(--green-soft);
-  border: 2px solid var(--green);
-  border-radius: 16px;
-  padding: 16px;
-  margin-top: 14px;
-}
-.greenbox h3 { color: var(--green); font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; }
-.greenbox p { font-weight: 600; margin-bottom: 10px; }
-.ideas { list-style: none; }
-.ideas li {
-  background: #fff;
-  border-radius: 12px;
-  padding: 12px 14px;
-  margin-bottom: 8px;
-  font-weight: 600;
-  font-size: .98rem;
-}
-
 /* Eat-out results */
 .results { margin-top: 14px; }
 .results .found { font-weight: 700; color: var(--sub); margin-bottom: 10px; }
@@ -232,17 +210,6 @@ body {
   font-size: .95rem;
   margin-bottom: 10px;
 }
-.homenudge {
-  background: var(--green-soft);
-  border-radius: 12px;
-  padding: 12px 14px;
-  font-weight: 700;
-  color: var(--green);
-  margin-bottom: 10px;
-  font-size: .98rem;
-}
-.homenudge a { color: var(--green); }
-
 /* Note + footer */
 .note { background: #fff3e4; box-shadow: none; }
 .note p { font-weight: 600; color: #6b4f3a; }

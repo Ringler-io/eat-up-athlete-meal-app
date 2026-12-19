@@ -1,7 +1,7 @@
 {
   "name": "Eat Up",
   "short_name": "Eat Up",
-  "description": "Athlete meal app: eat every two hours, find food nearby, or make it at home.",
+  "description": "Athlete meal app: eat every two hours and find food nearby that fits your likes.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
